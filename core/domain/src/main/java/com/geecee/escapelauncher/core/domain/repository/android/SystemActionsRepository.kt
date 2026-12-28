@@ -42,6 +42,11 @@ interface SystemActionsRepository {
     fun lockScreen()
 
     /**
+     * Opens the system power menu using the accessibility service.
+     */
+    fun showPowerMenu()
+
+    /**
      * Launches the main activity of [app].
      *
      * Uses [android.content.pm.LauncherApps] so apps in other profiles (work profile,

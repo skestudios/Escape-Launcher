@@ -150,7 +150,7 @@
     <string name="higher_we_rec">Higher than we recommend</string>
     <string name="no_apps_used">No apps opened yet!</string>
 
-    <string name="accessibility_service_description">Allows the app to turn off the screen.</string>
+    <string name="accessibility_service_description">Allows the app to lock the screen and open the power menu.</string>
     <string name="back">Back</string>
     <string name="launch_secure_folder">Secure Folder</string>
     <string name="enable_secure_folder_on_settings">Enable the Secure Folder in settings</string>

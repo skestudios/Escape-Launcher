@@ -16,6 +16,13 @@ object AccessibilityEventManager {
     private val _lockScreenEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val lockScreenEvents: SharedFlow<Unit> = _lockScreenEvents.asSharedFlow()
 
+    private val _powerMenuEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val powerMenuEvents: SharedFlow<Unit> = _powerMenuEvents.asSharedFlow()
+
+    fun triggerPowerMenu() {
+        _powerMenuEvents.tryEmit(Unit)
+    }
+
     fun setConnected(connected: Boolean) {
         _isServiceConnected.value = connected
     }

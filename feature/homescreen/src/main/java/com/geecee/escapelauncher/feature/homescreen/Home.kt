@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.FlowRowScope
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -121,147 +121,158 @@ fun HomeScreen(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
-        LazyColumn(
-            state = scrollState,
-            verticalArrangement = homeVAlignment,
-            horizontalAlignment = homeAlignment,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(30.dp, 0.dp)
-                .nestedScroll(nestedScrollConnection)
-        ) {
-            //Top padding
-            item {
-                val statusBarHeight = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
-                Spacer(modifier = Modifier.height(statusBarHeight))
-            }
+    val accessibilityEnabled by homeViewModel.isAccessibilityServiceEnabled.collectAsState(initial = false)
 
-            //Clock
-            item {
-                if (showClock) {
-                    Clock(
-                        hour = hour,
-                        minute = minute,
-                        bigClock = bigClock,
-                        homeAlignment = homeAlignment,
-                        onClockClick = {
-                            try {
-                                val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
-                                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                }
-                                context.startActivity(intent)
-                            } catch (e: Exception) {
-                                Log.e("Error", e.message.orEmpty())
-                            }
-                        },
-                        color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
-                        shadow = showWallpaper
-                    )
+    PhoneControls(
+        accessibilityEnabled = accessibilityEnabled,
+        onLock = homeViewModel::lockScreen,
+        onPowerMenu = homeViewModel::showPowerMenu,
+        color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
+        modifier = modifier
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = scrollState,
+                verticalArrangement = homeVAlignment,
+                horizontalAlignment = homeAlignment,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(30.dp, 0.dp)
+                    .nestedScroll(nestedScrollConnection)
+            ) {
+                //Top padding
+                item {
+                    val statusBarHeight = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+                    Spacer(modifier = Modifier.height(statusBarHeight))
                 }
-            }
 
-            //Glance widgets
-            item {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    if (showDate) {
-                        val dateText by homeViewModel.dateText.collectAsState()
-
-                        GlanceWidget(
-                            text = dateText,
-                            icon = null,
-                            iconContentDescription = "",
+                //Clock
+                item {
+                    if (showClock) {
+                        Clock(
+                            hour = hour,
+                            minute = minute,
+                            bigClock = bigClock,
                             homeAlignment = homeAlignment,
-                            small = true,
-                            onClick = {
+                            onClockClick = {
                                 try {
-                                    val intent = Intent(Intent.ACTION_MAIN).apply {
-                                        addCategory(Intent.CATEGORY_APP_CALENDAR)
+                                    val intent = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
                                         flags = Intent.FLAG_ACTIVITY_NEW_TASK
                                     }
                                     context.startActivity(intent)
                                 } catch (e: Exception) {
-                                    homeViewModel.logException(e)
+                                    Log.e("Error", e.message.orEmpty())
                                 }
                             },
-                            shadow = showWallpaper,
-                            color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    if (showScreenTimeHome) {
-                        GlanceWidget(
-                            text = formatScreenTime(totalUsage),
-                            icon = Icons.Rounded.Timer,
-                            iconContentDescription = "Screen Time",
-                            homeAlignment = homeAlignment,
-                            small = true,
-                            onClick = {},
-                            shadow = showWallpaper,
-                            color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    glanceWidgets()
-                }
-            }
-
-            //Widgets
-            item {
-                widget()
-            }
-
-            //Apps
-            items(favoriteApps, key = { app -> app.packageName }) { app ->
-                val screenTime = remember(appUsageList) {
-                    homeViewModel.getScreenTime(app.packageName)
-                }
-
-                HomeScreenItem(
-                    appName = app.displayName,
-                    screenTime = formatScreenTime(screenTime),
-                    onAppClick = {
-                        onAppClick(app)
-                        doHapticFeedBack(haptics, hapticFeedbackEnabled)
-                    },
-                    onAppLongClick = {
-                        onAppLongClick(app)
-                        doHapticFeedBack(hapticFeedback = haptics, enabled = hapticFeedbackEnabled)
-                    },
-                    showScreenTime = showScreenTimeApp,
-                    modifier = Modifier,
-                    alignment = homeAlignment,
-                    shadow = showWallpaper,
-                    color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
-                    screenTimeColor = if (showWallpaper) MaterialTheme.colorScheme.secondaryFixed else MaterialTheme.colorScheme.primary,
-                    screenTimeAlpha = if (showWallpaper) 1f else 0.5f
-                )
-            }
-
-            item {
-                AnimatedVisibility(
-                    visible = firstTimeHelp,
-                    enter = slideInVertically() + fadeIn(),
-                    exit = slideOutVertically() + fadeOut()
-                ) {
-                    Column {
-                        Spacer(Modifier.height(15.dp))
-
-                        FirstTimeHelp(
-                            swipeForAllAppsText = stringResource(R.string.swipe_for_all_apps),
-                            holdForSettingsText = stringResource(R.string.hold_for_settings)
+                            color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
+                            shadow = showWallpaper
                         )
                     }
                 }
-            }
 
-            //Bottom Padding
-            item {
-                // We use the status bar height so its equal to the top and the stuff is exactly in the middle
-                val statusBarHeight = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
-                Spacer(modifier = Modifier.height(statusBarHeight))
+                //Glance widgets
+                item {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (showDate) {
+                            val dateText by homeViewModel.dateText.collectAsState()
+
+                            GlanceWidget(
+                                text = dateText,
+                                icon = null,
+                                iconContentDescription = "",
+                                homeAlignment = homeAlignment,
+                                small = true,
+                                onClick = {
+                                    try {
+                                        val intent = Intent(Intent.ACTION_MAIN).apply {
+                                            addCategory(Intent.CATEGORY_APP_CALENDAR)
+                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                        }
+                                        context.startActivity(intent)
+                                    } catch (e: Exception) {
+                                        homeViewModel.logException(e)
+                                    }
+                                },
+                                shadow = showWallpaper,
+                                color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        if (showScreenTimeHome) {
+                            GlanceWidget(
+                                text = formatScreenTime(totalUsage),
+                                icon = Icons.Rounded.Timer,
+                                iconContentDescription = "Screen Time",
+                                homeAlignment = homeAlignment,
+                                small = true,
+                                onClick = {},
+                                shadow = showWallpaper,
+                                color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        glanceWidgets()
+                    }
+                }
+
+                //Widgets
+                item {
+                    widget()
+                }
+
+                //Apps
+                items(favoriteApps, key = { app -> app.packageName }) { app ->
+                    val screenTime = remember(appUsageList) {
+                        homeViewModel.getScreenTime(app.packageName)
+                    }
+
+                    HomeScreenItem(
+                        appName = app.displayName,
+                        screenTime = formatScreenTime(screenTime),
+                        onAppClick = {
+                            onAppClick(app)
+                            doHapticFeedBack(haptics, hapticFeedbackEnabled)
+                        },
+                        onAppLongClick = {
+                            onAppLongClick(app)
+                            doHapticFeedBack(hapticFeedback = haptics, enabled = hapticFeedbackEnabled)
+                        },
+                        showScreenTime = showScreenTimeApp,
+                        modifier = Modifier,
+                        alignment = homeAlignment,
+                        shadow = showWallpaper,
+                        color = if (showWallpaper) MaterialTheme.colorScheme.primaryFixed else MaterialTheme.colorScheme.primary,
+                        screenTimeColor = if (showWallpaper) MaterialTheme.colorScheme.secondaryFixed else MaterialTheme.colorScheme.primary,
+                        screenTimeAlpha = if (showWallpaper) 1f else 0.5f
+                    )
+                }
+
+                item {
+                    AnimatedVisibility(
+                        visible = firstTimeHelp,
+                        enter = slideInVertically() + fadeIn(),
+                        exit = slideOutVertically() + fadeOut()
+                    ) {
+                        Column {
+                            Spacer(Modifier.height(15.dp))
+
+                            FirstTimeHelp(
+                                swipeForAllAppsText = stringResource(R.string.swipe_for_all_apps),
+                                holdForSettingsText = stringResource(R.string.hold_for_settings)
+                            )
+                        }
+                    }
+                }
+
+                //Bottom Padding
+                item {
+                    // We use the status bar height so its equal to the top and the stuff is exactly in the middle
+                    val statusBarHeight = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+                    Spacer(modifier = Modifier.height(statusBarHeight))
+                }
             }
         }
     }

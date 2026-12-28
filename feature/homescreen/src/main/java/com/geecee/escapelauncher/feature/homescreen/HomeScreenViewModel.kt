@@ -11,6 +11,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geecee.escapelauncher.core.analytics.AnalyticsProxy
 import com.geecee.escapelauncher.core.domain.apps.GetFavoriteAppsUseCase
+import com.geecee.escapelauncher.core.domain.repository.android.SystemActionsRepository
 import com.geecee.escapelauncher.core.domain.repository.db.ScreenTimeRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.AppearanceRepository
 import com.geecee.escapelauncher.core.domain.repository.settings.ClockRepository
@@ -57,8 +58,16 @@ class HomeScreenViewModel @Inject constructor(
     private val getCurrentTimeParts: GetCurrentTimePartsUseCase,
     private val analyticsProxy: AnalyticsProxy,
     @ApplicationContext private val context: Context,
-    screenTimeRepository: ScreenTimeRepository
+    screenTimeRepository: ScreenTimeRepository,
+    private val systemActionsRepository: SystemActionsRepository
 ) : ViewModel() {
+
+    // Phone buttons
+    val isAccessibilityServiceEnabled = systemActionsRepository.isAccessibilityServiceEnabled
+
+    fun lockScreen() = systemActionsRepository.lockScreen()
+
+    fun showPowerMenu() = systemActionsRepository.showPowerMenu()
 
     // Settings
     val twelveHourClock = clockRepository.twelveHourClock

@@ -159,6 +159,10 @@ class SystemActionsRepositoryImpl @Inject constructor(
         AccessibilityEventManager.triggerLockScreen()
     }
 
+    override fun showPowerMenu() {
+        AccessibilityEventManager.triggerPowerMenu()
+    }
+
     override fun launchApp(app: InstalledApp) {
         val options = ActivityOptions.makeBasic()
 

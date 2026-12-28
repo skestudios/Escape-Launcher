@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -98,12 +99,11 @@ class MainHomeScreenActivity : ComponentActivity() {
 
         // Sort out the window
         enableEdgeToEdge()
-        lifecycleScope.launch {
-            globalViewModel.showStatusBar.collect { show ->
-                window.configureStatusBar(hide = !show)
-                window.configureNavBar(hide = false)
-            }
-        }
+        hideSystemBars()
+
+        // Last-resort back handler so Back never closes the launcher.
+        // Added first, so screens registered later still handle Back themselves.
+        onBackPressedDispatcher.addCallback(this) {}
 
         // Set up the screen time tracking clean-up
         ClearOldDataWorker.scheduleDailyCleanup(this)
@@ -132,6 +132,17 @@ class MainHomeScreenActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Dialogs, the keyboard and other apps can bring the bars back
+        if (hasFocus) hideSystemBars()
+    }
+
+    private fun hideSystemBars() {
+        window.configureStatusBar(hide = true)
+        window.configureNavBar(hide = true)
     }
 
     override fun onNewIntent(intent: Intent) {

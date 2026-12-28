@@ -25,6 +25,11 @@ class EscapeAccessibilityService : AccessibilityService() {
         // Listen for lock screen requests safely, replacing any previous collector
         lockScreenCollectorJob?.cancel()
         lockScreenCollectorJob = serviceScope.launch {
+            launch {
+                AccessibilityEventManager.powerMenuEvents.collect {
+                    performGlobalAction(GLOBAL_ACTION_POWER_DIALOG)
+                }
+            }
             AccessibilityEventManager.lockScreenEvents.collect {
                 performLockScreen()
             }
